@@ -1,4 +1,33 @@
-/.project
-/.settings
-/target
-/.classpath
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+# https://github.com/takari/maven-wrapper#usage-without-binary-jar
+.mvn/wrapper/maven-wrapper.jar
+
+# Eclipse m2e generated files
+# Eclipse Core
+.settings
+.project
+# JDT-specific (Eclipse Java Development Tools)
+.classpath
+# Intellij 
+*.iml
+*.log
+.m2
+.machai
+/machai.properties
+machai.properties
+bin/
+
+/bindex-core/src/local-bindex-repo/appdata/bindex-core.jar
+/bindex-core/src/local-bindex-repo/appdata/machai-mcp-server.jar
+/gw.properties
+/.vscode
+/ghostwriter/test-output.txt
+/.idea
