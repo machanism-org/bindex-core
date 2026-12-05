@@ -50,7 +50,7 @@ Recommends libraries based on a natural-language description of project needs or
 | Parameter | Required | Description |
 | --- | --- | --- |
 | `prompt` | Yes | The project need, desired functionality, technology stack, or feature for which libraries should be recommended. |
-| `score` | No | The minimum relevance score; only results at or above this threshold are included. Default: `0.85`. |
+| `score` | No | The minimum relevance score; only results at or above this threshold are included. The supported range is `0.0` to `1.0`. Default: `0.85`. |
 | `limits` | No | The maximum number of recommendations to retrieve. Default: `25`. |
 
 **Returns:** a collection of recommended Bindex records. Raise `score` to filter for closer matches, or increase `limits` to request more results.

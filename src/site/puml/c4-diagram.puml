@@ -16,25 +16,25 @@ title Bindex Core — C4 Component Diagram
 
 System_Ext(fileSystem, "Working Directory", "Provides local Bindex JSON descriptors for retrieval and registration")
 System_Ext(genaiProvider, "GenAI and Embedding Providers", "Classifies recommendation requests and generates semantic embeddings")
-System_Ext(mongodb, "MongoDB", "Persists Bindex documents and performs vector search")
+System_Ext(mongodb, "MongoDB", "Persists Bindex documents and supports vector search")
 
 Container_Boundary(bindexCore, "Bindex Core (Java library)") {
-  Component(bindexFunctionTools, "BindexFunctionTools", "Java", "Exposes metadata retrieval, library recommendation, and descriptor registration tools, plus schema and prompt resources")
+  Component(bindexFunctionTools, "BindexFunctionTools", "Java", "Exposes metadata retrieval, library recommendation, and descriptor registration tools")
   Component(graphqlJsonFilter, "GraphqlJsonFilter", "Java", "Projects requested top-level fields from serialized Bindex metadata")
   Component(picker, "Picker", "Java", "Classifies recommendation requests, generates embeddings, searches for matching libraries, and saves registered descriptors")
   Component(repository, "BindexRepository", "Java interface", "Defines Bindex lookup, persistence, and semantic-search operations")
-  Component(mongoRepository, "MongoBindexRepository", "Java / MongoDB Driver", "Persists descriptors and embeddings; filters vector search by language, layer, and score; selects preferred library versions")
+  Component(mongoRepository, "MongoBindexRepository", "Java / MongoDB Driver", "Persists descriptors and embeddings; filters vector-search results by language, layer, and score")
 }
 
 Rel(bindexFunctionTools, fileSystem, "Reads project-scoped descriptors for retrieval and registration", "File I/O")
-Rel(bindexFunctionTools, graphqlJsonFilter, "Applies an optional top-level field projection with")
-Rel(bindexFunctionTools, picker, "Delegates recommendations and registration to")
-Rel(bindexFunctionTools, repository, "Retrieves metadata through")
+Rel(bindexFunctionTools, graphqlJsonFilter, "Applies optional top-level field projection")
+Rel(bindexFunctionTools, picker, "Delegates recommendations and descriptor registration")
+Rel(bindexFunctionTools, repository, "Retrieves metadata by Bindex ID")
 Rel(bindexFunctionTools, mongoRepository, "Creates the default repository implementation")
-Rel(picker, genaiProvider, "Requests prompt classifications and semantic embeddings from")
-Rel(picker, repository, "Saves descriptors with embeddings, searches, and retrieves metadata and dependencies")
+Rel(picker, genaiProvider, "Requests prompt classification and semantic embeddings")
+Rel(picker, repository, "Saves descriptors, searches libraries, and retrieves metadata")
 Rel(mongoRepository, repository, "Implements")
-Rel(mongoRepository, mongodb, "Stores documents and embeddings; performs lookup and vector search", "MongoDB Driver")
+Rel(mongoRepository, mongodb, "Stores documents and embeddings; performs lookups and vector search", "MongoDB Driver")
 
 SHOW_LEGEND()
 @enduml
