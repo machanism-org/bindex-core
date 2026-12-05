@@ -18,11 +18,12 @@
 	section and put this conten to the `description` tag.  -->
 	<description>
 		Bindex Core is the Machai platform's library-indexing and discovery
-		component. It provides structured Bindex metadata management, validation,
-		registration, and natural-language library recommendations using semantic
-		search. By making reusable libraries easier to discover and integrate, it
-		helps reduce duplicated implementation work and supports efficient
-		application assembly workflows.
+		component. It manages structured Bindex metadata and supports registration
+		and natural-language library recommendations through semantic search,
+		combining generated embeddings, classification filters, and MongoDB-backed
+		storage. Its Java API helps applications and AI integrations discover and
+		select reusable libraries, reducing duplicated implementation work and
+		supporting efficient application assembly.
 	</description>
 
 	<profiles>

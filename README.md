@@ -21,13 +21,13 @@ Bindex Core is a Java 17 library for describing reusable software components as 
 
 ## Project Structure
 
-Bindex Core separates AI-facing operations from workflow and persistence layers. Its tools accept developer and build-process requests, read descriptors from a working directory when needed, filter retrieved metadata through GraphQL-style field selections, and delegate registration and recommendations to the picker. The picker classifies requests, creates embeddings through a configured GenAI provider, and coordinates registration and discovery. A repository abstraction isolates persistence concerns, while the MongoDB implementation stores Bindex records and performs filtered vector searches. Generated schema classes preserve a typed metadata model. This structure keeps the external tool contract, domain workflow, and storage integration independently maintainable.
+Bindex Core separates AI-facing operations from workflow and persistence layers. Its tools read project-scoped descriptors, optionally project requested top-level metadata fields, and delegate recommendations and registration to the picker. The picker uses external GenAI and embedding providers to classify requests and create vectors, then coordinates discovery and persistence through a repository interface. The MongoDB-backed implementation stores descriptors and embeddings and performs filtered vector searches; generated schema classes provide a typed metadata model. MongoDB, the providers, and the working directory are external systems, keeping tool contracts, domain workflows, and storage integrations independently maintainable.
 
 ## Introduction
 
 Bindex Core provides a consistent way to describe software libraries as structured Bindex metadata, validate and register that metadata, and retrieve suitable libraries for a natural-language development request. The library combines schema-based metadata, generated embeddings, semantic vector search, classification filters, and a MongoDB-backed repository.
 
-Its Java API supports both application code and AI tool integrations: an AI agent can recommend libraries, inspect a complete or GraphQL-filtered descriptor, register metadata from JSON, files, or URLs, and obtain the Bindex schema or generation prompt. This reduces duplicate implementation work, improves dependency selection, and makes reusable capabilities discoverable across projects.
+Its Java API supports both application code and AI tool integrations: an AI agent can recommend libraries, inspect a complete or GraphQL-filtered descriptor, register metadata from JSON, files, or URLs, and obtain the Bindex schema or generation prompt. Descriptor loading parses JSON into the generated metadata model; it does not itself perform full JSON Schema validation, so schema conformance should also be checked before registration. This reduces duplicate implementation work, improves dependency selection, and makes reusable capabilities discoverable across projects.
 
 ## Overview
 
@@ -82,7 +82,7 @@ For direct Maven use, declare the library in the consuming project:
 </dependency>
 ```
 
-The AI-facing operations are exposed as `get_bindex`, `pick_libraries`, `register_bindex`, and `register_bindex_json`. Configure the GenAI provider and embedding provider through the host application's `Configurator`; repository connections can be customized with the parameters listed below. Register Bindex descriptors, then use library selection to find reusable components for new requirements.
+The AI-facing operations are exposed as `get_bindex`, `pick_libraries`, `register_bindex`, and `register_bindex_json`. Configure the GenAI provider and embedding provider through the host application's `Configurator`; repository connections can be customized with the parameters listed below. Register Bindex descriptors, then use library selection to find reusable components for new requirements. Direct Java consumers need Java 17 or later and should call `MongoBindexRepository.close()` when finished to release repository connection resources.
 
 ## Built-In Acts
 
@@ -120,17 +120,17 @@ Selects libraries relevant to a user's query through Bindex recommendations. Use
 
 | Parameter | Description | Default value |
 |---|---|---|
-| `gw.model` | GenAI model used by the picker when `pick.model` is not set. | Host/application-defined; built-in acts commonly use `CodeMie:gpt-5.4-2026-03-05` or the configured mini model. |
+| `gw.model` | GenAI model used by the picker when `pick.model` is not set. | `CodeMie:gpt-5.4-2026-03-05` in the built-in `pick` and `assembly` acts; otherwise host/application-defined. |
 | `gw.mini.model` | Compact GenAI model used by the Bindex generation and registration acts. | `CodeMie:gpt-5.6-luna-2026-07-09` in the built-in Bindex acts. |
 | `pick.model` | Model override used for classifying library-selection requests. | Falls back to `gw.model`. |
-| `embedding.model` | Embedding provider model used to encode classifications for semantic search. | Host/application-defined; built-in acts commonly use `CodeMie:text-embedding-005`. |
+| `embedding.model` | Embedding provider model used to encode classifications for semantic search. | `CodeMie:text-embedding-005` in the built-in `pick`, `assembly`, and Maven Bindex-generation acts; otherwise host/application-defined. |
 | `pick.score` | Similarity threshold used by the library-picking act when selecting recommendations. | `0.86` in the built-in `pick` and `assembly` acts. |
 | `picker.classificationInstruction` | Custom instruction template for producing classification JSON; it receives the classification schema and user query as format arguments. | Built-in classification instruction. |
-| `gw.path` | File glob used by an act to select the project files it processes. | `glob:.` for the Bindex generation acts. |
+| `gw.path` | File glob used by an act to select the project files it processes. | `glob:.` for Bindex generation, registration, and validation; Javadoc extraction selects generated HTML reports. |
 | `BINDEX_REPO_URL` | MongoDB connection URI for the Bindex repository. | `mongodb+srv://cluster0.hivfnpr.mongodb.net/?appName=Cluster0`. |
-| `BINDEX_USER` | MongoDB username when authentication is required. | Not set; when the default URI is used and both credentials are unset, the repository uses `user`. |
+| `BINDEX_USER` | MongoDB username when authentication is required. | Not set; for the default URI, uses `user` if the password is unset, or `machanismorg_db_user` if only `BINDEX_PASSWORD` is supplied. |
 | `BINDEX_PASSWORD` | MongoDB password used to authenticate to the repository. | Not set; when the default URI is used and both credentials are unset, the repository uses `user`. |
-| `vectorSearchLimits` / `search_limits` | Maximum number of vector-search candidates or recommendations. | `25` for the AI tool. |
+| `limits` | `pick_libraries` tool argument controlling the vector-search candidate limit per classification/layer search; filtering can reduce results and merged searches can exceed this limit. The Java API calls it `vectorSearchLimits`. | `25` for the AI tool. |
 | `score` | Minimum semantic similarity score for returned recommendations. | `0.85` for the AI tool. |
 
 ## Troubleshooting
@@ -141,7 +141,7 @@ If Java cannot access the JDK DNS implementation while starting the application,
 --add-exports jdk.naming.dns/com.sun.jndi.dns=java.naming
 ```
 
-Also verify that the configured MongoDB URI and credentials are reachable, that the embedding model produces vectors compatible with the repository's vector index, and that the Bindex descriptor validates against the [Bindex v2 schema](https://raw.githubusercontent.com/machanism-org/bindex-core/refs/heads/main/src/main/resources/schema/bindex-schema-v2.json).
+Also verify that the configured MongoDB URI and credentials are reachable, that the embedding model produces 700-dimensional vectors compatible with the repository's vector index, and that the Bindex descriptor validates against the [Bindex v2 schema](https://raw.githubusercontent.com/machanism-org/bindex-core/refs/heads/main/src/main/resources/schema/bindex-schema-v2.json). The repository uses database `machanism`, collection `bindex`, and vector index `vector_index` on `classification_embedding`; registration requires credentials with write permissions. If no libraries match, broaden the request or lower the score threshold: the repository reports an error rather than returning an empty recommendation list.
 
 ## Resources
 
