@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/machanism-org/bindex-core/refs/heads/main/src/main/resources/schema/bindex-schema-v2.json",
-  "id": "org.machanism.machai:bindex-core:1.4.3",
+  "id": "org.machanism.machai:bindex-core:1.5.0",
   "name": "org.machanism.machai:bindex-core",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "description": "Bindex Core is a Java library-indexing and library-discovery component for the Machai platform. It represents reusable libraries and integrations as structured Bindex v2 metadata, offers descriptor retrieval and registration, and recommends components for natural-language requirements using GenAI classification, embeddings, and MongoDB vector search. Its Java API combines the BindexRepository persistence boundary, MongoBindexRepository storage adapter, Picker coordination and recommendation service, and AI-facing Functional Tools for lookup, recommendation, registration, schema access, and descriptor-generation prompts. Descriptors contain artifact identity, purpose, dependencies, technical classification, API guidance, practical examples, integration and configuration instructions, and license metadata. Use it to create a searchable software-component catalog, integrate Bindex functions into applications or MCP hosts, and support AI-assisted dependency selection and project assembly. Java 17 or later is required. Descriptor JSON parsing and model mapping do not replace independent validation against the Bindex v2 JSON Schema.",
   "authors": [
     {
@@ -42,11 +42,10 @@
       "Local development and testing against MongoDB Atlas Local"
     ],
     "targetEnvironment": [
-      "Java 17 or later"
+      "Java"
     ],
     "integrations": [
-      "MongoDB Atlas Search and Vector Search",
-      "Model Context Protocol"
+      "MongoDB Atlas Search and Vector Search"
     ]
   },
   "location": {
@@ -55,7 +54,7 @@
     "coordinates": {
       "group": "org.machanism.machai",
       "artifactId": "bindex-core",
-      "version": "1.4.3",
+      "version": "1.5.0",
       "extension": "jar"
     }
   },
@@ -66,7 +65,7 @@
       "description": "Creates the service coordinating Bindex metadata registration, semantic search, natural-language request classification, embedding generation, and recommendation through a supplied repository and runtime configuration.",
       "examples": [
         {
-          "snippet": "org.machanism.machai.bindex.core.BindexRepository repository = new org.machanism.machai.bindex.core.MongoBindexRepository(configurator);\norg.machanism.machai.bindex.core.Picker picker = new org.machanism.machai.bindex.core.Picker(configurator, repository);",
+          "snippet": "org.machanism.machai.bindex.core.MongoBindexRepository repository = new org.machanism.machai.bindex.core.MongoBindexRepository(configurator);\norg.machanism.machai.bindex.core.Picker picker = new org.machanism.machai.bindex.core.Picker(repository, configurator);",
           "description": "Configure GenAI, embedding, and MongoDB settings with the host Configurator, create the repository adapter, and pass both dependencies to the Picker for subsequent library searches. Close the MongoDB repository when finished."
         }
       ]
@@ -108,7 +107,7 @@
       ]
     },
     {
-      "name": "getRecommendedLibraries",
+      "name": "pick",
       "package": "org.machanism.machai.bindex.core",
       "signature": "java.util.Collection<org.machanism.machai.bindex.core.BindexInfo> pick(java.lang.String prompt, long vectorSearchLimits, double score, org.machanism.macha.core.commons.configurator.Configurator configurator) throws java.io.IOException",
       "description": "Classifies a natural-language development request, obtains its embedding, searches the configured repository, and returns relevant library summaries according to the requested candidate limit and minimum semantic score.",
@@ -122,11 +121,11 @@
     {
       "name": "getBindex",
       "package": "org.machanism.machai.bindex.ai.tools",
-      "signature": "org.machanism.machai.schema.Bindex getBindex(java.lang.String id, java.lang.String graphqlQuery, java.io.File projectDir, org.machanism.macha.core.commons.configurator.Configurator configurator)",
-      "description": "Loads a Bindex descriptor by registered identifier, HTTP(S) URL, or project-contained local file and optionally projects requested top-level fields using a GraphQL-style selection. Nested objects are returned whole rather than recursively projected.",
+      "signature": "org.machanism.machai.schema.Bindex getBindex(java.lang.String id, java.lang.String query, java.io.File projectDir, org.machanism.macha.core.commons.configurator.Configurator configurator) throws java.io.IOException",
+      "description": "Loads a Bindex descriptor by registered identifier, HTTP(S) URL, or local file and optionally projects requested top-level fields using a GraphQL-style selection. Relative file paths are resolved against the project directory. Nested objects are returned whole rather than recursively projected.",
       "examples": [
         {
-          "snippet": "org.machanism.machai.schema.Bindex descriptor = tools.getBindex(\"org.machanism.machai:bindex-core:1.4.3\", \"{ name version classification { languages } }\", new java.io.File(\".\"), configurator);",
+          "snippet": "org.machanism.machai.schema.Bindex descriptor = tools.getBindex(\"org.machanism.machai:bindex-core:1.5.0\", \"{ name version classification { languages } }\", new java.io.File(\".\"), configurator);",
           "description": "Retrieve a registered descriptor while requesting only identity and classification fields needed by an agent."
         }
       ]
@@ -134,7 +133,7 @@
     {
       "name": "registerBindex",
       "package": "org.machanism.machai.bindex.ai.tools",
-      "signature": "java.lang.String registerBindex(java.lang.String file, java.io.File projectDir, org.machanism.macha.core.commons.configurator.Configurator configurator)",
+      "signature": "java.lang.String registerBindex(java.lang.String path, java.io.File projectDir, org.machanism.macha.core.commons.configurator.Configurator configurator) throws java.io.IOException",
       "description": "Reads a Bindex descriptor from a project-contained file or HTTP(S) URL and registers it with the configured repository, returning the saved identifier. File-based paths must remain within the supplied project directory.",
       "examples": [
         {
@@ -194,13 +193,13 @@
     {
       "title": "Install and use Bindex Core in a Maven Java application",
       "steps": [
-        "Add org.machanism.machai:bindex-core:1.4.3 as a dependency in the consuming project's pom.xml.",
+        "Add org.machanism.machai:bindex-core:1.5.0 as a dependency in the consuming project's pom.xml.",
         "Configure the host Configurator with GenAI and embedding provider credentials and model settings, plus the MongoDB repository URI and credentials.",
         "Create org.machanism.machai.bindex.core.MongoBindexRepository and org.machanism.machai.bindex.core.Picker using the configured runtime settings.",
         "Call Picker.pick with a specific natural-language requirement, candidate limit, minimum score, and Configurator; inspect returned BindexInfo records and retrieve complete descriptors as needed.",
         "Close MongoBindexRepository when the application is done so its MongoDB client resources are released."
       ],
-      "dependency": "<dependency>\n  <groupId>org.machanism.machai</groupId>\n  <artifactId>bindex-core</artifactId>\n  <version>1.4.3</version>\n</dependency>",
+      "dependency": "<dependency>\n  <groupId>org.machanism.machai</groupId>\n  <artifactId>bindex-core</artifactId>\n  <version>1.5.0</version>\n</dependency>",
       "configuration": "Set BINDEX_REPO_URL, BINDEX_USER, and BINDEX_PASSWORD for MongoDB; configure the host's GenAI and embedding services through org.machanism.macha.core.commons.configurator.Configurator.",
       "scenario": "A Java application planning a new feature queries its organization's Bindex catalog for relevant reusable components before choosing dependencies."
     },
@@ -212,7 +211,7 @@
         "Start the MCP server from PowerShell with the downloaded artifacts on a semicolon-separated classpath and choose an available TCP port.",
         "Connect an MCP-compatible client and invoke get_bindex to inspect metadata, pick_libraries to discover relevant artifacts, or register_bindex to publish a reviewed descriptor."
       ],
-      "command": "java -DGENAI_PASSWORD= -DGENAI_USERNAME= -cp \"machai-mcp-server.jar;bindex-core.jar\" -Dembedding.model=CodeMie:text-embedding-005 -Dgw.model=CodeMie:gpt-5.4-2026-03-05 org.machanism.machai.mcp.server.McpServer -p 45000",
+      "command": "java -cp \"machai-mcp-server.jar;bindex-core.jar\" -Dembedding.model=CodeMie:text-embedding-005 -Dgw.model=CodeMie:gpt-5.4-2026-03-05 org.machanism.machai.mcp.server.McpServer -p 45000",
       "configuration": "Supply model and database settings as JVM properties or environment variables supported by the Machai host, and configure MCP clients to connect to the selected server transport and port.",
       "scenario": "A development team offers a single controlled MCP endpoint that lets multiple IDE assistants search and inspect the shared component catalog."
     },
@@ -228,10 +227,11 @@
     }
   ],
   "dependencies": [
-    "org.machanism.machai:genai-client:1.4.3",
+    "org.machanism.machai:genai-client:1.5.0",
     "org.tomlj:tomlj:2.1.1",
     "com.graphql-java:graphql-java:22.3",
-    "org.apache.maven:maven-core:3.9.6",
-    "org.mongodb:mongodb-driver-sync:5.6.4"
+    "org.apache.maven:maven-core:3.8.1",
+    "org.mongodb:mongodb-driver-sync:5.6.4",
+    "org.slf4j:slf4j-api:2.0.17"
   ]
 }
