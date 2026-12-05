@@ -50,7 +50,7 @@
   },
   "location": {
     "repositoryType": "Maven",
-    "repositoryUrl": "https://central.sonatype.com/artifact/org.machanism.machai/bindex-core",
+    "repositoryUrl": "https://repo1.maven.org/maven2/",
     "coordinates": {
       "group": "org.machanism.machai",
       "artifactId": "bindex-core",
@@ -98,7 +98,7 @@
       "name": "find",
       "package": "org.machanism.machai.bindex.core",
       "signature": "java.util.Collection<org.machanism.machai.bindex.core.BindexInfo> find(org.machanism.machai.schema.Classification[] classifications, java.util.List<java.lang.Double> embedding, long vectorSearchLimits, double score, org.machanism.macha.core.commons.configurator.Configurator config)",
-      "description": "BindexRepository search contract for retrieving candidate descriptors through semantic vector similarity and optional classification filters. Applies a similarity threshold and candidate limit and returns compact BindexInfo results, typically ordered by score.",
+      "description": "BindexRepository search contract for retrieving candidate descriptors through semantic vector similarity and classification filters. MongoBindexRepository uses exact vector search on classification_embedding, filters language and architectural layer after candidate retrieval, applies the score threshold, and selects the highest matching version per library name using Maven version comparison within each search. Supply a non-null classification array; no matches cause IllegalArgumentException. The candidate limit applies per search, not to the final merged result collection.",
       "examples": [
         {
           "snippet": "java.util.Collection<org.machanism.machai.bindex.core.BindexInfo> matches = repository.find(classifications, queryEmbedding, 25L, 0.85d, configurator);",
@@ -156,6 +156,18 @@
     }
   ],
   "customizations": [
+    {
+      "name": "gw.model, pick.model, embedding.model, and picker.classificationInstruction",
+      "package": "org.machanism.machai.bindex.core",
+      "type": "configuration property",
+      "description": "Configure the GenAI model used to classify development requests (pick.model overrides gw.model), the embedding provider, and an optional classification instruction template. The instruction receives the classification schema and user request as format arguments. Picker requests 700-dimensional embeddings, which must match the MongoDB vector_index configuration.",
+      "examples": [
+        {
+          "snippet": "gw.model=CodeMie:gpt-5.4-2026-03-05\nembedding.model=CodeMie:text-embedding-005",
+          "description": "Provide these properties to the hosting application's Configurator and supply provider credentials securely. Use compatible embedding settings for both registration and recommendation."
+        }
+      ]
+    },
     {
       "name": "BindexRepository",
       "package": "org.machanism.machai.bindex.core",
@@ -223,7 +235,36 @@
         "Configure the Java process with BINDEX_REPO_URL=mongodb://localhost:27017/?appName=machanism, BINDEX_USER=user, and BINDEX_PASSWORD=pass, together with valid GenAI provider settings.",
         "Run the Java application or MCP host using Bindex Core; inspect service health with docker compose -f src/docker/mongodb/docker-compose.yml ps and stop the service with docker compose -f src/docker/mongodb/docker-compose.yml down."
       ],
-      "scenario": "A developer validates descriptor registration and semantic searches locally against the documented Atlas Local database without using a remote MongoDB deployment."
+      "scenario": "A developer validates descriptor registration and semantic searches locally against the documented Atlas Local database without using a remote MongoDB deployment.",
+      "initialization": "On a fresh volume, src/docker/mongodb/init-db.js initializes machanism.bindex, the collection validator, and search indexes. For manual initialization, connect MongoDB Compass to mongodb://user:pass@localhost:27017/?authSource=admin&appName=machanism and execute the script in its integrated mongosh shell. Inspect existing indexes before rerunning index-creation calls. Wait for the id and vector_index indexes to be ready; vector_index uses cosine similarity with 700 dimensions."
+    },
+    {
+      "title": "Publish Bindex tools from a Maven-hosted MCP server",
+      "description": "Bindex Core is a library and tool provider, not the MCP server executable or Maven plugin itself. The separate MCP Server Maven Plugin hosts its tools and supplies repeatable startup for IDE assistants or automation.",
+      "steps": [
+        "Install Java 17 or later and Maven. Add the following plugin under build/plugins in the consuming pom.xml.",
+        "Create mcp.properties in the project root with the model configuration shown below. Supply GENAI_USERNAME, GENAI_PASSWORD, BINDEX_REPO_URL, BINDEX_USER, and BINDEX_PASSWORD through secured environment configuration.",
+        "Invoke the stateless goal from the project root. Choose streamable instead if required by the MCP client transport.",
+        "Connect an MCP client or MCP Inspector to the configured server and invoke pick_libraries with a prompt describing a Java implementation need, score 0.85, and limits 25. Retrieve a chosen candidate with get_bindex to review coordinates, licensing, and API examples.",
+        "Use the host's stop_mcp_server lifecycle tool when the session is complete."
+      ],
+      "installation": "<plugin>\n  <groupId>org.machanism.machai</groupId>\n  <artifactId>mcp-server-maven-plugin</artifactId>\n  <version>1.5.0</version>\n  <configuration>\n    <port>45000</port>\n    <configFile>${project.basedir}/mcp.properties</configFile>\n  </configuration>\n  <dependencies>\n    <dependency>\n      <groupId>org.machanism.machai</groupId>\n      <artifactId>bindex-core</artifactId>\n      <version>1.5.0</version>\n    </dependency>\n  </dependencies>\n</plugin>",
+      "configuration": "gw.model=CodeMie:gpt-5.4-2026-03-05\nembedding.model=CodeMie:text-embedding-005",
+      "command": "mvn org.machanism.machai:mcp-server-maven-plugin:1.5.0:stateless -Dmcp.port=45000 -Dmcp.config=mcp.properties",
+      "toolInput": {
+        "prompt": "Find reusable Java components for indexing and discovering software libraries with semantic search",
+        "score": 0.85,
+        "limits": 25
+      }
+    },
+    {
+      "title": "Inspect a local descriptor without a database connection",
+      "steps": [
+        "Install the Maven dependency shown in the direct Java example and ensure bindex.json is present in the project root.",
+        "Instantiate BindexFunctionTools and load the project-relative descriptor with getBindex. No MongoDB or GenAI configuration is needed for the local-file branch.",
+        "Inspect identity and classification and run an independent JSON Schema validator before publishing; getBindex checks parsing and model mapping rather than full schema conformance."
+      ],
+      "snippet": "org.machanism.machai.bindex.ai.tools.BindexFunctionTools tools = new org.machanism.machai.bindex.ai.tools.BindexFunctionTools();\norg.machanism.machai.schema.Bindex descriptor = tools.getBindex(\"file://bindex.json\", null, new java.io.File(\".\"), null);\njava.lang.System.out.println(descriptor.getId());"
     }
   ],
   "dependencies": [
